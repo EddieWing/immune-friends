@@ -1788,6 +1788,7 @@ func set_playback_speed(value):
 	if value not in [1,2,5]: return
 	paused=false
 	playback_speed=value
+	if battle_worker!=null:battle_worker.set_playback_speed(value)
 	view.playback_speed=value
 	update_transport()
 
@@ -1829,6 +1830,7 @@ func create_battle_worker():
 func begin_battle_worker() -> bool:
 	battle_worker_fps_cap=Engine.max_fps
 	battle_worker=create_battle_worker()
+	battle_worker.set_playback_speed(playback_speed)
 	battle_worker_sim=sim
 	var result=battle_worker.start(sim,clock_accum)
 	if result!=OK:
