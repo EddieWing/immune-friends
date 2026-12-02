@@ -6,9 +6,10 @@ class Sample extends Node2D:
  func _draw():
   draw_rect(Rect2(0,0,320,250),Color('#100a19'))
   var profile=renderer.face_sets[family]
+  renderer.face.show_brows=profile.get('show_brows',true)
   renderer.face.poses=profile.poses
   renderer.face.eye_scale=Vector2(profile.eye_scale[0],profile.eye_scale[1])
-  renderer.face.draw(self,Vector2(160,70),150,{emotion:1.0},Vector2(0.7,-0.2),0.0)
+  renderer.face.draw(self,Vector2(160,70),150,renderer.visual_weights_for('core' if family=='cells' else 'virus_basic',{emotion:1.0}),Vector2(0.7,-0.2),0.0)
   for i in 3:
    var s=renderer.create('core' if family=='cells' else 'virus_basic')
    s.weights={emotion:1.0};s.look=Vector2(0.7,-0.2)

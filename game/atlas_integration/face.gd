@@ -3,6 +3,7 @@ extends RefCounted
 var poses={}
 var opacity=1.0
 var show_angry_brows=false
+var show_brows=true
 var blink=0.0
 var lens=0.0
 var lens_scale=1.1
@@ -71,7 +72,7 @@ func draw(canvas,position,width,weights,look,time,no_mouth=false):
    stroke(canvas,points,line,Color(INK,spiral))
   var brow=geometry(weights,'brows',side_index)
   for i in brow.size():brow[i]=origin+brow[i]*width
-  stroke(canvas,brow,line,Color(INK,1.0 if show_angry_brows else 1-angry))
+  if show_brows:stroke(canvas,brow,line,Color(INK,1.0 if show_angry_brows else 1-angry))
   if hurt>0.001:
    var cheek=PackedVector2Array()
    for i in 17:

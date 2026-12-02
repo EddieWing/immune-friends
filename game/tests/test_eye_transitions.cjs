@@ -13,3 +13,10 @@ for(const family of ['cells','viruses']){
  }
 }
 console.log('PASS: all 648 directed family transitions: endpoints, topology, finite intermediate geometry, normalized weights');
+
+const virus=JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/atlas_integration/faces-viruses.json')));
+assert.equal(virus.show_brows,false);
+for(const e of virus.excluded_emotions)assert.equal(render.resolve(virus,e),'calm');
+assert.equal(render.resolve(virus,'smirk'),'smirk');
+for(const [x,y] of [[-2,3],[0,0],[1,1],[-1,-1]])assert.ok(Math.hypot(...render.gaze(x,y))<=1.00001);
+console.log('PASS: forbidden virus expressions resolve to calm; hostile smirk retained; cursor gaze bounded');

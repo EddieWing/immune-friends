@@ -8,6 +8,11 @@ func _initialize():
  var cells=r.face_set_for('core');var viruses=r.face_set_for('virus_basic')
  check(cells.poses==r.data.faces,'Cell poses preserve the approved geometry exactly')
  check(cells.poses.size()==18 and viruses.poses.size()==18,'Both families cover all 18 emotions')
+ check(viruses.get('show_brows',true)==false,'Virus profile never draws brows')
+ check(viruses.excluded_emotions.size()==5,'Exactly five positive expressions excluded for viruses')
+ for emotion in viruses.excluded_emotions:
+  check(r.visual_weights_for('virus_basic',{emotion:0.7,'angry':0.3})=={'calm':0.7,'angry':0.3},'Positive virus reaction maps visually to calm: '+emotion)
+ check(r.visual_weights_for('core',{'laugh':1.0})=={'laugh':1.0},'Positive cell expressions unchanged')
  var valid=true
  for emotion in cells.poses:
   valid=valid and cells.poses[emotion].mouth==viruses.poses[emotion].mouth

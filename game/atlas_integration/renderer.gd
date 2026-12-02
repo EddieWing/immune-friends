@@ -13,6 +13,14 @@ var attention_config=JSON.parse_string(FileAccess.get_file_as_string("res://data
 const CACHE_LIMIT=24
 func _init():face.poses=face_sets.cells.poses
 func face_set_for(id):return face_sets.viruses if id.begins_with('virus_') else face_sets.cells
+func visual_weights_for(id,weights):
+ var excluded=face_set_for(id).get('excluded_emotions',[])
+ if excluded.is_empty():return weights
+ var result={}
+ for emotion in weights:
+  var name='calm' if emotion in excluded else emotion
+  result[name]=float(result.get(name,0))+float(weights[emotion])
+ return result
 func has_character(id):return data.characters.has(id)
 func create(id):
  return {'id':id,'mode':'idle','age':0.0,'clock':0.0,'weights':{'calm':1.0},'look':Vector2.RIGHT,'emotion':'calm','reaction':'','reaction_age':0.0,'return_emotion':'calm','feed_age':99.0,'hit_age':99.0,'hit_direction':Vector2.RIGHT}
@@ -137,10 +145,11 @@ func draw(canvas,state,position,body_width,angle=0.0,alpha=1.0):
  var face_anchor=Vector2(layout[0],layout[1])*body_width/spec.width
  var opacity=alpha*(float(layout[3]) if layout.size()>3 else 1.0)
  var face_set=face_set_for(state.id)
+ face.show_brows=face_set.get('show_brows',true)
  face.poses=face_set.poses;face.eye_scale=Vector2(face_set.eye_scale[0],face_set.eye_scale[1])
  face.lens=state.get('lens',0.0);face.lens_scale=attention_config.lens_scale
  face.opacity=opacity;face.show_angry_brows=state.id=='orbiter';face.blink=blink_amount(state)
- if opacity>0.01:face.draw(canvas,position+face_anchor.rotated(rotation),layout[2]*body_width/spec.width,state.weights,state.look,state.clock,spec.no_mouth)
+ if opacity>0.01:face.draw(canvas,position+face_anchor.rotated(rotation),layout[2]*body_width/spec.width,visual_weights_for(state.id,state.weights),state.look,state.clock,spec.no_mouth)
  face.opacity=1.0
 
 func bottom_extent(state,width):
