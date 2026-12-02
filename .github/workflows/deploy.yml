@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Keep the experimental build independent from production gameplay.
-          ref: 7802f36119e1d0f13c0e32b23e16ebd378ce3590
+          ref: c312f8b52c0d6d8e9fc6da569351b1e1c6627af5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -51,7 +51,9 @@ jobs:
       - name: Export animation preview
         run: .build/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --export-release Web ../web/index.html
       - name: Include eye review stand
-        run: cp game/atlas_integration/review/eyes.html web/eyes.html
+        run: |
+          cp game/atlas_integration/review/eyes.html web/eyes.html
+          cp game/atlas_integration/review/emotion-gaze-v3.svg game/atlas_integration/review/emotion-gaze-v3.mmd web/
       - name: Record preview source
         run: |
           node -e 'const fs=require("fs"),cp=require("child_process");fs.writeFileSync("web/version.json",JSON.stringify({channel:"animation-preview",branch:"codex/atlas-animation-integration",commit:cp.execSync("git rev-parse HEAD").toString().trim()}));'
