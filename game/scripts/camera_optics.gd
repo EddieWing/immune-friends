@@ -7,9 +7,9 @@ var focused=false
 var refocus=0.0
 var previous_zoom=-1.0
 func visor_state(zoom: float):
- # Keep the circular visor through the full manual range down to 0.6.
- # Below that, blend continuously into the wide optical vignette.
- var travel=smoothstep(0.6,1.5,zoom)
+ # Animate the aperture across the full x0.5 to x3 manual zoom range.
+ # The rim still blends into the wide optical vignette below x0.6.
+ var travel=smoothstep(0.5,3.0,zoom)
  return {"radius":lerpf(0.72,0.54,travel),"rim":smoothstep(0.45,0.6,zoom)}
 func update_focus(center: Vector2,zoom: float,preparation: bool,placing: bool):
  if not preparation: focused=false
