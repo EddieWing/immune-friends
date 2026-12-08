@@ -13,12 +13,12 @@ concurrency:
 jobs:
   animation-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           # Keep the experimental build independent from production gameplay.
-          ref: 20f8973e241c2e89041eee465280ecd4a6fe8c81
+          ref: 0e11aa205e5ba4ff1d378fcd7980cea424bde027
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -42,11 +42,18 @@ jobs:
         run: .build/Godot_v4.7.2-stable_linux.x86_64 --headless --editor --path game --import
       - name: Check preview simulation, systems, saves and animation integration
         run: |
-          for test in test_simulation test_systems test_ui_save test_atlas_integration; do
+          node game/atlas_integration/tests/review_geometry.cjs
+          node game/tests/test_eye_transitions.cjs
+            node game/tests/test_web_source_bounds.cjs
+          for test in test_simulation test_systems test_ui_save test_atlas_integration test_atlas_drag test_atlas_turn test_atlas_core_links test_atlas_impact_mesh test_atlas_projectile_trace test_preparation_preview test_virus_lifetime test_tackle_return test_atlas_blink test_lookat_sources test_lookat test_lookat_rules test_lookat_interactions test_lookat_render test_lookat_equivalence test_field_labels test_lookat_gaps test_face_assets test_visor_range; do
             timeout 180s .build/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --script res://tests/$test.gd
           done
       - name: Export animation preview
         run: .build/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --export-release Web ../web/index.html
+      - name: Include eye review stand
+        run: |
+          cp game/atlas_integration/review/eyes.html web/eyes.html
+          cp game/atlas_integration/review/emotion-gaze-v3.svg game/atlas_integration/review/emotion-gaze-v3.mmd web/
       - name: Record preview source
         run: |
           node -e 'const fs=require("fs"),cp=require("child_process");fs.writeFileSync("web/version.json",JSON.stringify({channel:"animation-preview",branch:"codex/atlas-animation-integration",commit:cp.execSync("git rev-parse HEAD").toString().trim()}));'
@@ -126,3 +133,5 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/deploy-pages@v4
         id: deployment
+
+
