@@ -58,7 +58,11 @@ func _ready():
  offers.add_theme_constant_override("separation",8)
  shelf.add_child(offers)
  release=action("RELEASE\nINFECTION",Rect2(1196,760,214,124),func():game.set_playback_speed(1);game.start_battle(),true)
- upgrade=action("",Rect2(209,778,62,62),func():game.sim.buy_xp();game.changed())
+ upgrade=preload("res://scripts/ui/xp_upgrade.gd").new()
+ upgrade.position=Vector2(131,775)
+ upgrade.size=Vector2(86,86)
+ upgrade.pressed.connect(func():game.sim.buy_xp();game.changed())
+ add_child(upgrade)
  refresh_button=action("⟳",Rect2(1082,754,56,56),func():game.sim.roll_shop();game.changed())
  freeze=action("❄",Rect2(1082,818,56,56),func():game.sim.frozen=not game.sim.frozen;game.changed())
  for b in [refresh_button,freeze]:
@@ -79,9 +83,9 @@ func _ready():
  note.add_child(note_scroll)
  note_scroll.add_child(note_rows)
  note_rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- forecast=paper_panel(Rect2(40,110,352,0))
+ forecast=paper_panel(Rect2(330,160,780,0))
  forecast_rows=VBoxContainer.new()
- forecast_rows.custom_minimum_size.x=328
+ forecast_rows.custom_minimum_size.x=756
  forecast_rows.add_theme_constant_override("separation",10)
  forecast.add_child(forecast_rows)
  cell_block=Control.new()
@@ -143,6 +147,7 @@ func paper_panel(rect):
  return panel
 func line(parent,text,color=INK,size_font=14):
  var l=Label.new()
+ l.add_theme_font_override("font",game.symbol_font)
  l.text=text.replace("●","•").replace("★","+")
  l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  l.add_theme_font_size_override("font_size",size_font)
@@ -270,6 +275,11 @@ func forecast_row(parent, title, before, after, color=INK, font_size=14):
  var row=HBoxContainer.new()
  row.add_theme_constant_override("separation",8)
  parent.add_child(row)
+ if game.view.atlas.renderer.has_character("virus_"+title.to_lower()):
+  var icon=preload("res://scripts/ui/atlas_portrait.gd").new()
+  icon.game=game
+  icon.character_key="virus_"+title.to_lower()
+  row.add_child(icon)
  var name_label=line(row,title,color,font_size)
  name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  for value in [before,after]:
@@ -282,12 +292,34 @@ func forecast_row(parent, title, before, after, color=INK, font_size=14):
 
 func build_forecast():
  clear_rows(forecast_rows)
- line(forecast_rows,"FORECAST · ROUND %02d" % (game.sim.round_no+1),MUTED,11)
- line(forecast_rows,"Next wave",INK,24)
+ line(forecast_rows,"ROUND %02d / %02d" % [game.sim.round_no,game.sim.target_rounds],MUTED,11)
+ line(forecast_rows,"Infection cleared",INK,26)
+ var summary=HBoxContainer.new()
+ summary.add_theme_constant_override("separation",28)
+ forecast_rows.add_child(summary)
+ var colony=VBoxContainer.new()
+ colony.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ summary.add_child(colony)
+ line(colony,"YOUR COLONY",MUTED,13)
+ var alive=game.sim.blood.filter(func(c):return c.get("alive",true)).size()
+ pair(colony,"Core remaining","%d → %d" % [alive+game.sim.round_losses.core,alive],RED,20)
+ var health=preload("res://scripts/ui/round_health.gd").new()
+ health.survivors=alive
+ health.lost=int(game.sim.round_losses.core)
+ colony.add_child(health)
+ pair(colony,"Viruses destroyed",game.sim.round_losses.viruses,INK,16)
+ pair(colony,"Immune cells lost",game.sim.round_losses.cells,INK,16)
+ if not game.sim.rewards.is_empty():pair(colony,"Free cells",game.sim.rewards.size(),INK,16)
+ var wave=VBoxContainer.new()
+ wave.custom_minimum_size.x=330
+ wave.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ summary.add_child(wave)
+ line(wave,"NEXT WAVE · %02d" % (game.sim.round_no+1),MUTED,13)
  var scroll=ScrollContainer.new()
+ scroll.name="ForecastScroll"
  scroll.custom_minimum_size=Vector2(0,285)
  scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
- forecast_rows.add_child(scroll)
+ wave.add_child(scroll)
  var rows=VBoxContainer.new()
  rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  rows.add_theme_constant_override("separation",8)
@@ -318,23 +350,32 @@ func build_forecast():
   line(rows,game.wave_trait(kind),INK,13)
  var button=Button.new()
  button.add_theme_font_override("font",game.symbol_font)
- button.text="TO PREPARATION →\n%d Carbons" % game.sim.next_budget()
+ button.text="PREPARE ROUND %02d →     ● %d" % [game.sim.round_no+1,game.sim.next_budget()]
  if game.sim.tier<5:button.text+=" · +1 free XP"
  button.custom_minimum_size=Vector2(0,62)
  button.add_theme_stylebox_override("normal",game.style(GOLD,2,Color("#906b23")))
  button.add_theme_font_size_override("font_size",16)
  button.pressed.connect(game.advance_recap)
  forecast_rows.add_child(button)
+ forecast.add_theme_stylebox_override("panel",game.style(Color("#292031"),16,Color("#706073")))
+ style_forecast(forecast_rows)
  forecast.size.y=0
  fit_forecast.call_deferred()
+func style_forecast(node):
+ if node is Label:
+  var current=node.get_theme_color("font_color")
+  node.add_theme_color_override("font_color",Color("#e49c9e") if current==RED else Color("#b8acc4") if current==MUTED else Color("#eee7d7"))
+ for child in node.get_children():style_forecast(child)
 func fit_forecast():
  await get_tree().process_frame
  await get_tree().process_frame
  if not is_instance_valid(forecast):return
- for child in forecast_rows.get_children():
-  if child is ScrollContainer:child.custom_minimum_size.y=clampf(child.get_child(0).get_combined_minimum_size().y,80,360)
+ var scroll=forecast_rows.find_child("ForecastScroll",true,false)
+ if scroll:scroll.custom_minimum_size.y=clampf(scroll.get_child(0).get_combined_minimum_size().y,140,360)
  await get_tree().process_frame
- if is_instance_valid(forecast):forecast.size=forecast.get_combined_minimum_size()
+ if is_instance_valid(forecast):
+  forecast.size=forecast.get_combined_minimum_size()
+  forecast.position=(Vector2(1440,900)-forecast.size)*0.5
 func _process(delta):
  var was_active=active
  active=game.ui_new and not game.gym_mode
@@ -368,12 +409,12 @@ func _process(delta):
  release.disabled=not game.sim.reward_choices.is_empty()
  if release.get_theme_font_size("font_size")!=23: release.add_theme_font_size_override("font_size",23)
  upgrade.visible=game.shopping_in_focus() and game.sim.tier<5
- upgrade.disabled=game.sim.money<3
+ upgrade.configure(game.sim)
  refresh_button.tooltip_text="Refresh · 1 Carbon"
  refresh_button.disabled=game.sim.money<1
  freeze.modulate=Color("#96d6ff") if game.sim.frozen else Color.WHITE
  if upgrade.get_theme_font_size("font_size")!=15: upgrade.add_theme_font_size_override("font_size",15)
- upgrade.text="+1 XP"
+ upgrade.text=""
  upgrade.tooltip_text=game.xp_purchase_tooltip()
  incoming_age+=delta
  var show_incoming=prep and (incoming_age<4.0 or incoming_pinned or (note.visible and note.get_global_rect().has_point(get_global_mouse_position())))
@@ -444,32 +485,16 @@ func _draw():
  var prep=sim.phase=="shop" and game.launch_remaining<=0
  var combat=sim.phase=="battle" and game.launch_remaining<=0
  if prep:
-  box(Rect2(470,14,500,52),DARK,Color("#5e5b48"))
-  text(Vector2(487,40),"●  PREPARATION",12,GOLD)
-  text(Vector2(819,40),"ROUND %02d / %02d" % [sim.round_no,sim.target_rounds],16,Color("#eee7d4"))
-  for i in range(sim.target_rounds):draw_rect(Rect2(487+i*466.0/sim.target_rounds,51,466.0/sim.target_rounds-3,4),GOLD if i<sim.round_no else Color("#4c5151"))
+  box(Rect2(580,14,280,42),DARK,Color("#5e5b48"))
+  text(Vector2(598,41),"Preparation",14,GOLD)
+  text(Vector2(756,41),"%02d / %02d" % [sim.round_no,sim.target_rounds],16,Color("#eee7d4"))
  if dock_offset<190:
   draw_set_transform(Vector2(0,dock_offset))
-  box(Rect2(320,742,752,142),Color("#c9e2eb55"),Color("#e8dfbd"))
-  text(Vector2(322,730),"ROOM FOR %d MORE CELLS" % maxi(0,sim.capacity()-sim.cells.size()),12,GOLD if sim.cells.size()<sim.capacity() else RED)
-  box(Rect2(209,847,92,30),DARK,Color("#5c5846"))
-  text(Vector2(220,868),"○ %d / %d" % [sim.cells.size(),sim.capacity()],16,Color("#f0ead7"))
-  var flask=PackedVector2Array([Vector2(62,772),Vector2(94,772),Vector2(86,772),Vector2(86,808),Vector2(112,865),Vector2(102,879),Vector2(51,879),Vector2(42,865),Vector2(70,808),Vector2(70,772),Vector2(62,772)])
-  draw_polyline(flask,Color("#aebdc0"),3,true)
-  for i in range(mini(18,sim.money)):draw_circle(Vector2(55+(i%6)*9,870-int(i/6)*8),4,GOLD)
-  text(Vector2(151,850),str(sim.money),34,GOLD)
-  text(Vector2(136,870),"CARBONS",10,MUTED)
-  if sim.tier<5:
-   box(Rect2(204,736,112,39),DARK,Color("#6e654e"))
-   text(Vector2(209,751),"+1 FREE XP / ROUND",10,Color("#e8e4d7"))
-   text(Vector2(209,769),"LV %d · XP %d/%d" % [sim.tier,sim.xp,int(sim.rules.xp_thresholds[sim.tier-1])],11,GOLD)
-   var prev=0 if sim.tier==1 else int(sim.rules.xp_thresholds[sim.tier-2])
-   var goal=int(sim.rules.xp_thresholds[sim.tier-1])
-   var steps=maxi(1,goal-prev)
-   for i in range(steps):
-    var y=778+(steps-i-1)*62.0/steps
-    box(Rect2(280,y,21,62.0/steps-3),Color("#715c28") if sim.xp-prev>i else DARK,Color("#6e654e"))
-    for dot in range(3):draw_circle(Vector2(284+dot*6,y+(62.0/steps-3)/2),1.5,GOLD if sim.xp-prev>i else MUTED)
+  box(Rect2(83,738,213,146),Color("#292031"),Color("#66566d"))
+  text(Vector2(99,768),"● %d" % sim.money,27,GOLD)
+  text(Vector2(228,768),"LV%d" % sim.tier,27,Color("#a8d596"))
+  text(Vector2(151,877),"%d / %d" % [sim.cells.size(),sim.capacity()],13,Color("#c5bacd"))
+  if sim.tier>=5:text(Vector2(151,825),"MAX",20,Color("#a8d596"))
   draw_set_transform(Vector2.ZERO)
  if cell_block.visible:
   if not cell.is_empty():
@@ -479,11 +504,7 @@ func _draw():
   draw_cell_record()
  if prep and virus_key!="":draw_virus_record()
  if combat:
-  draw_combat()
   draw_alert()
-  box(Rect2(24,835,215,42),DARK,Color("#665d42"))
-  text(Vector2(40,862),"♧ %d  Carbons" % sim.money,15,GOLD)
-  text(Vector2(163,861),"Mint +%d" % sim.battle_income,12,Color("#96dcb0"))
  if game.view.staging=="warning" or prep:draw_source_labels()
 func draw_cell_record():
  paper(cell_rect)
@@ -714,3 +735,4 @@ func draw_alert():
   var direction=Vector2(1 if corner.x<720 else -1,1 if corner.y<450 else -1)
   draw_line(corner,corner+Vector2(extent*direction.x,0),color,width,true)
   draw_line(corner,corner+Vector2(0,extent*direction.y),color,width,true)
+

@@ -589,12 +589,29 @@ func enter_microscope(action: Callable):
 		elif results_stage=="losses" and sim.phase in ["recap","win","lose"]: show_infection_results())
 
 func show_run_setup():
-	var col=clear_modal("New run","Choose a training mode. Shop level progresses separately.")
-	var names=["New Player · 6 rounds · 14 Core", "Beginner · 10 rounds · 30 Core", "Intermediate · 12 rounds · 30 Core", "Trained · 12 rounds · 30 Core"]
-	for index in range(names.size()):
+	var col=clear_modal("New run")
+	modal_panel.size.x=850
+	modal_panel.add_theme_stylebox_override("panel",style(Color("#292031"),18,Color("#706073")))
+	col.get_child(0).add_theme_color_override("font_color",Color("#eee7d7"))
+	var row=HBoxContainer.new()
+	row.add_theme_constant_override("separation",12)
+	col.add_child(row)
+	var names=["Newbie","Intermediate","Expert","Pro"]
+	for index in range(4):
 		var mode=index
-		button(col,names[index],func():enter_microscope(func():new_run([6,10,12,12][mode],mode)))
-	button(col,"Back",func():modal.hide();show_menu())
+		var card=preload("res://scripts/ui/mode_card.gd").new()
+		card.name="ModeCard"+str(mode)
+		card.game=self
+		card.mode_index=mode
+		card.caption=names[mode]
+		card.rounds=[6,10,12,12][mode]
+		card.cores=14 if mode==0 else 30
+		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		card.pressed.connect(func():enter_microscope(func():new_run([6,10,12,12][mode],mode)))
+		row.add_child(card)
+	var back=button(col,"Back",func():modal.hide();show_menu())
+	back.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size.x=120
 
 func new_run(rounds,mode=3):
 	launch_remaining=0.0
@@ -1859,6 +1876,9 @@ func advance_results(delta):
 	show_infection_results()
 
 func show_infection_results():
+	if sim.phase=="recap" and ui_new:
+		show_recap()
+		return
 	results_stage="losses"
 	var losses=sim.round_losses
 	var text="Viral cells destroyed: %d" % losses.viruses
