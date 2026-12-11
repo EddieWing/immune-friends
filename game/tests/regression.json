@@ -171,8 +171,8 @@
       "origin": "Исторический баг или замечание пользователя; повторная сверка при ближайшем полном раунде",
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
-      "steps": "Compare affordable and unaffordable shop offers, including a full colony. With 0 or 1 Carbon click and drag a paid card; retry with 2; try a free reward with 0.",
-      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased. Unaffordable attempts show a temporary card/currency cue and Not enough Carbons; no placement, currency, cells or offers change. Free rewards remain available.",
+      "steps": "Compare affordable and unaffordable shop offers, including a full colony. With 0 or 1 Carbon click and drag a paid card; retry with 2; try a free reward with 0. Click Refresh and XP below their configured prices, then with exact funds; check MAX XP and non-shop phases.",
+      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased. Unaffordable attempts show a temporary card/currency cue and Not enough Carbons; no placement, currency, cells or offers change. Free rewards remain available. Both actions use the same timed currency warning and highlight only the pressed button; no RNG, offers, XP or money change on rejection. MAX and non-shop restrictions remain.",
       "automated_tests": [
         "test_graphics",
         "test_ui_quiet",

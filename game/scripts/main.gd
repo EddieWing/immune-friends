@@ -1552,15 +1552,33 @@ func make_ambient():
 
 
 
-func reject_unaffordable_offer(index, reward) -> bool:
-	if reward or sim.phase != "shop" or index < 0 or index >= sim.offers.size() or sim.money >= 2:
+func reject_unaffordable_action(cost: int, source: String, index=-1) -> bool:
+	if sim.phase != "shop" or sim.money >= cost:
 		return false
 	cancel_placement()
 	if hud_a:
 		hud_a.purchase_rejected_index=index
+		hud_a.purchase_rejected_source=source
+		hud_a.purchase_rejected_cost=cost
 		hud_a.purchase_rejected_time=1.6
 	beep(190,0.07)
 	return true
+
+func reject_unaffordable_offer(index,reward) -> bool:
+	if reward or index < 0 or index >= sim.offers.size(): return false
+	return reject_unaffordable_action(2,"cell",index)
+
+func refresh_shop_with_feedback():
+	if sim.phase != "shop": return
+	if reject_unaffordable_action(int(sim.shop_rules.refresh_price),"refresh"): return
+	sim.roll_shop()
+	changed()
+
+func buy_xp_with_feedback():
+	if sim.phase != "shop" or sim.tier>=5: return
+	if reject_unaffordable_action(int(sim.shop_rules.xp_price),"xp"): return
+	sim.buy_xp()
+	changed()
 
 func buy_offer_at(index,reward,p):
 	if reject_unaffordable_offer(index,reward): return

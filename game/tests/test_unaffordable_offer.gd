@@ -37,9 +37,40 @@ func run():
  game.sim.money=2
  game.arm_offer(0,false)
  check(not game.pending_offer.is_empty(),"Affordable card starts placement")
+ game.cancel_placement()
+ game.sim.shop_rules.refresh_price=2
+ game.sim.shop_rules.xp_price=3
+ for action in ["refresh","xp"]:
+  var cost=int(game.sim.shop_rules.refresh_price if action=="refresh" else game.sim.shop_rules.xp_price)
+  for money in [0,cost-1]:
+   game.sim.money=money
+   game.hud_a._process(0)
+   var button=game.hud_a.refresh_button if action=="refresh" else game.hud_a.upgrade
+   check(not button.disabled,action+" accepts unaffordable click")
+   var before=[game.sim.money,game.sim.xp,game.sim.tier,game.sim.offers.duplicate(),game.sim.rng.state,game.sim.event_sequence]
+   button.pressed.emit()
+   var after=[game.sim.money,game.sim.xp,game.sim.tier,game.sim.offers.duplicate(),game.sim.rng.state,game.sim.event_sequence]
+   check(before==after,action+" rejection preserves money XP offers and RNG")
+   check(game.hud_a.purchase_rejected_source==action and game.hud_a.purchase_rejected_index==-1 and game.hud_a.purchase_rejected_cost==cost,action+" shows correct price and button only")
+   game.hud_a._process(2)
+   check(game.hud_a.feedback_strength(action)==0,action+" cue expires")
+  game.sim.money=cost
+  button_action(game,action)
+  check(game.sim.money==0,action+" exact funds succeed")
+ game.sim.tier=5;game.sim.money=0
+ game.hud_a._process(2)
+ game.buy_xp_with_feedback()
+ check(game.hud_a.upgrade.disabled and game.hud_a.purchase_rejected_time==0,"MAX XP stays disabled without misleading currency warning")
+ game.sim.phase="battle"
+ game.refresh_shop_with_feedback()
+ check(game.hud_a.purchase_rejected_time==0,"Battle cannot trigger purchase cue")
  game.queue_free()
  await process_frame
  DirAccess.remove_absolute("user://unaffordable_test.json")
  DirAccess.remove_absolute("user://unaffordable_test.cfg")
  print("RESULT: %d failures"%failures)
  quit(1 if failures else 0)
+
+func button_action(game,action):
+ if action=="refresh":game.refresh_shop_with_feedback()
+ else:game.buy_xp_with_feedback()

@@ -8,6 +8,8 @@ const RED=Color("#b52e4a")
 var game
 var purchase_rejected_time=0.0
 var purchase_rejected_index=-1
+var purchase_rejected_source=""
+var purchase_rejected_cost=2
 var incoming_tab: Button
 var incoming_age=0.0
 var incoming_pinned=false
@@ -65,10 +67,13 @@ func _ready():
  upgrade=preload("res://scripts/ui/xp_upgrade.gd").new()
  upgrade.position=Vector2(1072,773)
  upgrade.size=Vector2(86,86)
- upgrade.pressed.connect(func():game.sim.buy_xp();game.changed())
+ upgrade.pressed.connect(func():game.buy_xp_with_feedback())
  add_child(upgrade)
- refresh_button=action("⟳",Rect2(936,788,56,56),func():game.sim.roll_shop();game.changed())
+ refresh_button=action("⟳",Rect2(936,788,56,56),func():game.refresh_shop_with_feedback())
  freeze=action("❄",Rect2(1004,788,56,56),func():game.sim.frozen=not game.sim.frozen;game.changed())
+ refresh_button.draw.connect(func():
+  var strength=feedback_strength("refresh")
+  if strength>0:refresh_button.draw_arc(refresh_button.size/2,refresh_button.size.x/2-2,0,TAU,64,Color("#ff8e9f",strength),2,true))
  for b in [refresh_button,freeze]:
   for state in ["normal","hover","pressed","disabled"]: b.get_theme_stylebox(state).set_corner_radius_all(28)
  for value in [0,1,2,5]:
@@ -418,8 +423,10 @@ func _process(delta):
  upgrade.visible=game.shopping_in_focus() and game.sim.tier<5
  update_capacity_portraits()
  upgrade.configure(game.sim)
- refresh_button.tooltip_text="Refresh · 1 Carbon"
- refresh_button.disabled=game.sim.money<1
+ refresh_button.tooltip_text="Refresh · %d Carbons" % int(game.sim.shop_rules.refresh_price)
+ refresh_button.disabled=game.sim.phase!="shop"
+ upgrade.rejection=feedback_strength("xp")
+ refresh_button.queue_redraw()
  freeze.modulate=Color("#96d6ff") if game.sim.frozen else Color.WHITE
  if upgrade.get_theme_font_size("font_size")!=15: upgrade.add_theme_font_size_override("font_size",15)
  upgrade.text=""
@@ -504,7 +511,7 @@ func _draw():
    draw_circle(Vector2(actions_x+7+(i%16)*14,757-row*14),5.0,GOLD,true,-1,true)
   if prep and purchase_rejected_time>0:
    var cue=Color("#ff8e9f",minf(1,purchase_rejected_time*4))
-   for i in range(2):draw_arc(Vector2(actions_x+7+i*14,757),7,0,TAU,24,cue,2,true)
+   for i in range(purchase_rejected_cost):draw_arc(Vector2(actions_x+7+(i%16)*14,757-floori(float(i)/16)*14),7,0,TAU,24,cue,2,true)
    text(Vector2(actions_x,738),"Not enough Carbons",14,cue)
   text(Vector2(actions_x+164,779),"LV%d" % sim.tier,15,Color("#a8d596"))
   if sim.tier>=5:text(Vector2(actions_x+160,825),"MAX",17,Color("#a8d596"))
@@ -777,3 +784,6 @@ func layout_workbench():
  refresh_button.position.x=actions_x
  freeze.position.x=actions_x+68
  upgrade.position.x=actions_x+136
+
+func feedback_strength(source: String) -> float:
+ return minf(1,purchase_rejected_time*4) if purchase_rejected_source==source else 0.0
