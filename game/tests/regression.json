@@ -104,7 +104,8 @@
       "test_virus_motion_context",
       "test_worker_cadence",
       "test_ui_quiet",
-      "test_workbench"
+      "test_workbench",
+      "test_round_two_ui"
     ]
   },
   "cases": [
@@ -151,7 +152,7 @@
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
       "steps": "At 1440x900 and 1280x720, buy/sell/merge cells and upgrade to maximum capacity. Test reroll, freeze and XP.",
-      "expected": "Reroll, freeze and circular XP form one row to the right of offers. Yellow currency dots above, static cell portraits in black capacity holes below. No overlap; all 16 slots fit.",
+      "expected": "The shop sizes to its actual card count; 18 px gap to actions. Shop plus actions are centered together, including after purchase/reroll/rewards. Large shops scroll without covering Release. Currency dots and capacity slots align with actions.",
       "automated_tests": [
         "test_ui_layout",
         "test_hud_a",
@@ -764,6 +765,24 @@
       "coverage": "Partial",
       "last_manual_result": "Local browser menu/preparation/battle/combined report Passed; published build and final-round manual pending.",
       "evidence": ".build/quiet-ui-tests; .build/quiet-ui-menu.png; .build/quiet-ui-result.png"
+    },
+    {
+      "id": "RG-070",
+      "category": "UI / Web lifecycle",
+      "title": "Reported crash entering second-round preparation",
+      "origin": "User report 2026-12-11, animation build 2aadc5d; browser showed an error message. Exact message not retained.",
+      "status": "Needs Reproduction",
+      "preconditions": "Animation preview, first round completed, transition to second preparation; observed user session uses 12-round mode. Exact mode/seed/roster/error text unknown.",
+      "steps": "Finish first infection and select PREPARE ROUND 02 in combined report. Capture error text and browser console if the failure occurs.",
+      "expected": "Round 02 shop opens, currency and XP credited once, controls and saved preparation remain usable.",
+      "automated_tests": [
+        "test_round_two_ui",
+        "test_ui_quiet",
+        "test_preparation_save"
+      ],
+      "coverage": "Partial",
+      "last_manual_result": "Not Reproduced",
+      "note": "Fresh Chrome public 2aadc5d Expert 01/12 → 02/12 succeeded, no error logs. New headless transition coverage: all four modes x three seeds, actual first battle, selected Wall + Seeker, repeated continue. This does not establish a fix for the reported crash. User is attempting reproduction."
     }
   ]
 }

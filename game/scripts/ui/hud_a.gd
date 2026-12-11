@@ -12,6 +12,7 @@ var incoming_pinned=false
 var last_phase=""
 var record_state={}
 var capacity_portraits={}
+var actions_x=936.0
 var shelf: ScrollContainer
 var offers: HBoxContainer
 var release: Button
@@ -406,6 +407,7 @@ func _process(delta):
  shelf.visible=game.shopping_in_focus() or dock_offset<190
  shelf.mouse_filter=Control.MOUSE_FILTER_STOP if game.shopping_in_focus() else Control.MOUSE_FILTER_IGNORE
  offers.mouse_filter=shelf.mouse_filter
+ layout_workbench()
  shelf.position.y=752+dock_offset
  release.disabled=not game.sim.reward_choices.is_empty()
  if release.get_theme_font_size("font_size")!=23: release.add_theme_font_size_override("font_size",23)
@@ -495,12 +497,12 @@ func _draw():
   # Currency is a countable strip; wrap large budgets without hiding units.
   for i in range(maxi(0,sim.money)):
    var row=floori(float(i)/16)
-   draw_circle(Vector2(943+(i%16)*14,757-row*14),5.0,GOLD,true,-1,true)
-  text(Vector2(1100,779),"LV%d" % sim.tier,15,Color("#a8d596"))
-  if sim.tier>=5:text(Vector2(1096,825),"MAX",17,Color("#a8d596"))
+   draw_circle(Vector2(actions_x+7+(i%16)*14,757-row*14),5.0,GOLD,true,-1,true)
+  text(Vector2(actions_x+164,779),"LV%d" % sim.tier,15,Color("#a8d596"))
+  if sim.tier>=5:text(Vector2(actions_x+160,825),"MAX",17,Color("#a8d596"))
   draw_set_transform(Vector2.ZERO)
   for i in range(sim.capacity()):
-   var center=Vector2(946+(i%8)*28,865+floori(float(i)/8)*23+dock_offset)
+   var center=Vector2(actions_x+10+(i%8)*28,865+floori(float(i)/8)*23+dock_offset)
    draw_circle(center,10,Color("#08060e"),true,-1,true)
    draw_arc(center,10,0,TAU,32,Color("#45364e"),1,true)
    if i<sim.cells.size() and capacity_portraits.has(sim.cells[i].id):
@@ -756,3 +758,14 @@ func update_capacity_portraits():
    capacity_portraits[placed.id]=game.view.atlas.renderer.create(placed.key)
  for id in capacity_portraits.keys():
   if not live.has(id):capacity_portraits.erase(id)
+
+func layout_workbench():
+ var count=offers.get_child_count()
+ var width=clampf(count*113+maxi(0,count-1)*8,113,704)
+ var total=width+18+222
+ shelf.position.x=roundf((1440-total)*0.5)
+ shelf.size.x=width
+ actions_x=shelf.position.x+width+18
+ refresh_button.position.x=actions_x
+ freeze.position.x=actions_x+68
+ upgrade.position.x=actions_x+136

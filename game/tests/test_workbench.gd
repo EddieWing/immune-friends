@@ -32,6 +32,16 @@ func run():
  check(hud.shelf.position.x+hud.shelf.size.x<hud.refresh_button.position.x,"Shop does not overlap action row")
  check(is_equal_approx(hud.refresh_button.get_rect().get_center().y,hud.freeze.get_rect().get_center().y) and is_equal_approx(hud.freeze.get_rect().get_center().y,hud.upgrade.get_rect().get_center().y),"All three actions share one centerline")
  check(hud.upgrade.get_rect().end.x<hud.release.position.x,"Action row leaves release accessible")
+ for count in [0,1,2,3,6,9]:
+  game.sim.offers=[]
+  game.sim.rewards=[]
+  for i in range(count):game.sim.offers.append("wall")
+  hud.refresh_data()
+  hud.layout_workbench()
+  var right=hud.actions_x+222
+  check(absf((hud.shelf.position.x+right)*0.5-720)<1,"Whole workbench stays centered with "+str(count)+" cards")
+  check(is_equal_approx(hud.actions_x-hud.shelf.get_rect().end.x,18),"No empty shelf gap with "+str(count)+" cards")
+  check(right<hud.release.position.x,"Wide shop leaves release accessible")
  for tier in range(1,6):
   game.sim.tier=tier
   var last=game.sim.capacity()-1
