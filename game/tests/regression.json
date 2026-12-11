@@ -103,7 +103,8 @@
       "test_swarm_sort",
       "test_virus_motion_context",
       "test_worker_cadence",
-      "test_ui_quiet"
+      "test_ui_quiet",
+      "test_workbench"
     ]
   },
   "cases": [
@@ -149,15 +150,16 @@
       "origin": "Исторический баг или замечание пользователя; повторная сверка при ближайшем полном раунде",
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
-      "steps": "Открыть подготовку при 1440×900 и 1280×720, заполнить магазин и изменить окно.",
-      "expected": "Кнопки не перекрываются, цены и вместимость читаемы, стекло пропускает фон.",
+      "steps": "At 1440x900 and 1280x720, buy/sell/merge cells and upgrade to maximum capacity. Test reroll, freeze and XP.",
+      "expected": "Reroll, freeze and circular XP form one row to the right of offers. Yellow currency dots above, static cell portraits in black capacity holes below. No overlap; all 16 slots fit.",
       "automated_tests": [
         "test_ui_layout",
-        "test_hud_a"
+        "test_hud_a",
+        "test_workbench"
       ],
       "coverage": "Partial",
-      "last_manual_result": "Passed",
-      "note": "2026-11-07: шесть предложений и кнопки помещаются при 1440×900 и 1280×720."
+      "last_manual_result": "Not Run",
+      "note": "2026-12-11: animation-preview workbench follow-up. See local Regression-Test-Plan.md for run results."
     },
     {
       "id": "RG-004",
@@ -166,15 +168,16 @@
       "origin": "Исторический баг или замечание пользователя; повторная сверка при ближайшем полном раунде",
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
-      "steps": "Сравнить предложения Wall/Orbiter/Seeker с купленными клетками на поле; открыть Codex.",
-      "expected": "Форма и признаки типа совпадают, иконки видимы, пропорции сохраняются. Animation preview: B/T is on portrait top-left; yellow tier stars grow bottom-up along left edge; enlarged animated cell, name without duplicated B/T.",
+      "steps": "Compare affordable and unaffordable shop offers, including a full colony.",
+      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased.",
       "automated_tests": [
         "test_graphics",
-        "test_ui_quiet"
+        "test_ui_quiet",
+        "test_workbench"
       ],
       "coverage": "Partial",
-      "last_manual_result": "Passed",
-      "note": "2026-11-07: Wall/Seeker/Orbiter сверены в магазине, поле и списке Cell Atlas."
+      "last_manual_result": "Not Run",
+      "note": "2026-12-11: animation-preview workbench follow-up. See local Regression-Test-Plan.md for run results."
     },
     {
       "id": "RG-005",
@@ -281,15 +284,15 @@
       "origin": "Исторический баг или замечание пользователя; повторная сверка при ближайшем полном раунде",
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
-      "steps": "На обычном поле и в Gym проверить одиночный/двойной клик союзника и вируса в обоих HUD. После одиночного клика дождаться нескольких кадров HUD; затем навести и убрать курсор с магазина.",
-      "expected": "Одиночный клик выделяет; двойной показывает описание. HUD не переоткрывает карточку выбранной, но не инспектируемой клетки. При старте инфекции открытые карточки закрываются; описание клетки можно снова открыть.",
+      "steps": "Single click and drag a placed cell; leave the shop hover area. Double click the same cell; click empty field. Repeat in both HUDs.",
+      "expected": "Single click selects and permits dragging without opening details. Only double click inspects. Shop hover does not reopen an uninspected selected cell.",
       "automated_tests": [
         "test_cell_click",
         "test_hud_a"
       ],
       "coverage": "Partial",
-      "last_manual_result": "Partial",
-      "note": "2026-11-07: Репродукция и исправление нового HUD; старый HUD ally/virus single/double и Gym ally проверены. Gym virus в обоих HUD отдельно не завершён."
+      "last_manual_result": "Not Run",
+      "note": "2026-12-11: animation-preview workbench follow-up. See local Regression-Test-Plan.md for run results."
     },
     {
       "id": "RG-012",
@@ -566,12 +569,14 @@
       "origin": "Воспроизведён в расширенной регрессии 2026-11-07",
       "status": "Active",
       "preconditions": "Новый HUD; светлая часть воды за правой шкалой.",
-      "steps": "Проверить название ZOOM и численное значение при зуме 1.5, 0.6 и 0.45; переместить камеру, повторить при 1440×900 и 1280×720.",
-      "expected": "Оба текста контрастны независимо от фона; подложка не закрывает шкалу и Auto.",
-      "automated_tests": [],
-      "coverage": "Manual",
-      "last_manual_result": "Passed",
-      "note": "2026-11-07: Тёмные подложки проверены при 1280×720 и большом viewport на светлой воде, 1.5/0.6/min; Auto и шкала доступны."
+      "steps": "At 1440x900 and 1280x720 compare zoom at 0.45, 1.5 and 3.0. Drag ruler to both endpoints.",
+      "expected": "Ticks align to physical pixels and remain visible; crisp labels and handle, correct zoom endpoints, Auto remains accessible.",
+      "automated_tests": [
+        "test_workbench"
+      ],
+      "coverage": "Partial",
+      "last_manual_result": "Not Run",
+      "note": "2026-12-11: animation-preview workbench follow-up. See local Regression-Test-Plan.md for run results."
     },
     {
       "id": "RG-029",

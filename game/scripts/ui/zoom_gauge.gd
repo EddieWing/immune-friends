@@ -88,14 +88,22 @@ func track_style(color):
 
 func draw_modern():
  var ratio=clampf((game.view.scale.x-0.45)/2.55,0,1)
- draw_style_box(track_style(Color("#292e30")),Rect2(-4,-2,46,262))
+ # Draw ruler geometry and glyphs on the physical pixel grid at every viewport scale.
+ var transform=get_viewport().get_final_transform()*get_global_transform_with_canvas()
+ var pixels=transform.get_scale().abs()
+ draw_set_transform_matrix(transform.affine_inverse())
+ var track=Rect2((transform*Vector2(-4,-2)).round(),(Vector2(46,262)*pixels).round())
+ draw_style_box(track_style(Color("#292e30")),track)
  var font=game.symbol_font
- draw_string(font,Vector2(-2,-13),"⌕ ZOOM",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#9c916f"))
+ draw_string(font,(transform*Vector2(-2,-13)).round(),"ZOOM",HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(11,roundi(11*pixels.y)),Color("#b9ae8e"))
  for tick in range(21):
   var y=30+tick*10
-  draw_line(Vector2(9 if tick%5==0 else 19,y),Vector2(32,y),Color("#6d6b5c"),1)
+  var a=(transform*Vector2(9 if tick%5==0 else 19,y)).round()
+  var b=(transform*Vector2(32,y)).round()
+  draw_rect(Rect2(a,Vector2(b.x-a.x,maxi(1,roundi(pixels.y)))),Color("#99927c"))
  var marker=StyleBoxFlat.new()
  marker.bg_color=Color("#d3aa56")
  marker.set_corner_radius_all(2)
- draw_style_box(marker,Rect2(1,220-ratio*200,36,20))
- draw_string(font,Vector2(4,282),"×%.1f" % game.view.scale.x,HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#fff2cf"))
+ draw_style_box(marker,Rect2((transform*Vector2(1,220-ratio*200)).round(),(Vector2(36,20)*pixels).round()))
+ draw_string(font,(transform*Vector2(4,282)).round(),"×%.1f" % game.view.scale.x,HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(14,roundi(14*pixels.y)),Color("#fff2cf"))
+ draw_set_transform(Vector2.ZERO)

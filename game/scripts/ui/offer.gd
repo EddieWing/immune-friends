@@ -10,7 +10,7 @@ var elite_ready=false
 var atlas_state={}
 func draw_atlas(center,width):
 	if atlas_state.is_empty():return
-	game.view.atlas.renderer.draw(self,atlas_state,center,width,0,0.45 if disabled else 1.0)
+	game.view.atlas.renderer.draw(self,atlas_state,center,width,0,1.0 if modern or not disabled else 0.45)
 
 func _ready():
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
@@ -77,7 +77,7 @@ func _get_drag_data(_at_position):
 
 
 func draw_modern():
-	var ink=Color("#f4ecd3") if not disabled else Color("#8d9697")
+	var ink=Color("#f4ecd3")
 	var box=StyleBoxFlat.new()
 	box.bg_color=Color("#35434b") if not is_hovered() else Color("#52656a")
 	box.border_color=Color("#a99a70") if has_focus() else Color("#7f9aa7")

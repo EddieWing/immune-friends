@@ -11,6 +11,7 @@ var incoming_age=0.0
 var incoming_pinned=false
 var last_phase=""
 var record_state={}
+var capacity_portraits={}
 var shelf: ScrollContainer
 var offers: HBoxContainer
 var release: Button
@@ -47,7 +48,7 @@ func _ready():
  set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  shelf=ScrollContainer.new()
  shelf.name="OfferShelf"
- shelf.position=Vector2(332,752)
+ shelf.position=Vector2(180,752)
  shelf.size=Vector2(728,128)
  shelf.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  shelf.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
@@ -59,12 +60,12 @@ func _ready():
  shelf.add_child(offers)
  release=action("RELEASE\nINFECTION",Rect2(1196,760,214,124),func():game.set_playback_speed(1);game.start_battle(),true)
  upgrade=preload("res://scripts/ui/xp_upgrade.gd").new()
- upgrade.position=Vector2(131,775)
+ upgrade.position=Vector2(1072,773)
  upgrade.size=Vector2(86,86)
  upgrade.pressed.connect(func():game.sim.buy_xp();game.changed())
  add_child(upgrade)
- refresh_button=action("⟳",Rect2(1082,754,56,56),func():game.sim.roll_shop();game.changed())
- freeze=action("❄",Rect2(1082,818,56,56),func():game.sim.frozen=not game.sim.frozen;game.changed())
+ refresh_button=action("⟳",Rect2(936,788,56,56),func():game.sim.roll_shop();game.changed())
+ freeze=action("❄",Rect2(1004,788,56,56),func():game.sim.frozen=not game.sim.frozen;game.changed())
  for b in [refresh_button,freeze]:
   for state in ["normal","hover","pressed","disabled"]: b.get_theme_stylebox(state).set_corner_radius_all(28)
  for value in [0,1,2,5]:
@@ -236,7 +237,7 @@ func refresh_data():
    card.pressed.connect(func():game.arm_offer(index,reward))
    card.mouse_entered.connect(func():select_cell(key,{}))
    card.mouse_exited.connect(func():
-    if not game.selected.is_empty():select_cell(game.selected.key,game.selected)
+    if not game.selected.is_empty() and game.selected.id==game.inspected_cell:select_cell(game.selected.key,game.selected)
     elif game.pending_offer.is_empty():cell_key="")
    offers.add_child(card)
  clear_rows(note_rows)
@@ -409,6 +410,7 @@ func _process(delta):
  release.disabled=not game.sim.reward_choices.is_empty()
  if release.get_theme_font_size("font_size")!=23: release.add_theme_font_size_override("font_size",23)
  upgrade.visible=game.shopping_in_focus() and game.sim.tier<5
+ update_capacity_portraits()
  upgrade.configure(game.sim)
  refresh_button.tooltip_text="Refresh · 1 Carbon"
  refresh_button.disabled=game.sim.money<1
@@ -433,7 +435,7 @@ func _process(delta):
   var skin=b.get_theme_stylebox("normal")
   if skin.border_color!=border_color: skin.border_color=border_color
  if not cell.is_empty() and (not cell.get("alive",false) or not game.sim.cells.has(cell)):cell_key=""
- if prep and not game.selected.is_empty() and not shelf.get_global_rect().has_point(get_global_mouse_position()) and game.pending_offer.is_empty():
+ if prep and not game.selected.is_empty() and game.selected.id==game.inspected_cell and not shelf.get_global_rect().has_point(get_global_mouse_position()) and game.pending_offer.is_empty():
   if cell!=game.selected:select_cell(game.selected.key,game.selected)
  cell_block.visible=(prep or combat) and cell_key!="" and (prep or not cell.is_empty())
  facts_scroll.visible=cell_block.visible
@@ -490,11 +492,19 @@ func _draw():
   text(Vector2(756,41),"%02d / %02d" % [sim.round_no,sim.target_rounds],16,Color("#eee7d4"))
  if dock_offset<190:
   draw_set_transform(Vector2(0,dock_offset))
-  box(Rect2(83,738,213,146),Color("#292031"),Color("#66566d"))
-  text(Vector2(99,768),"● %d" % sim.money,27,GOLD)
-  text(Vector2(228,768),"LV%d" % sim.tier,27,Color("#a8d596"))
-  text(Vector2(151,877),"%d / %d" % [sim.cells.size(),sim.capacity()],13,Color("#c5bacd"))
-  if sim.tier>=5:text(Vector2(151,825),"MAX",20,Color("#a8d596"))
+  # Currency is a countable strip; wrap large budgets without hiding units.
+  for i in range(maxi(0,sim.money)):
+   var row=floori(float(i)/16)
+   draw_circle(Vector2(943+(i%16)*14,757-row*14),5.0,GOLD,true,-1,true)
+  text(Vector2(1100,779),"LV%d" % sim.tier,15,Color("#a8d596"))
+  if sim.tier>=5:text(Vector2(1096,825),"MAX",17,Color("#a8d596"))
+  draw_set_transform(Vector2.ZERO)
+  for i in range(sim.capacity()):
+   var center=Vector2(946+(i%8)*28,865+floori(float(i)/8)*23+dock_offset)
+   draw_circle(center,10,Color("#08060e"),true,-1,true)
+   draw_arc(center,10,0,TAU,32,Color("#45364e"),1,true)
+   if i<sim.cells.size() and capacity_portraits.has(sim.cells[i].id):
+    game.view.atlas.renderer.draw(self,capacity_portraits[sim.cells[i].id],center,17,0,1.0)
   draw_set_transform(Vector2.ZERO)
  if cell_block.visible:
   if not cell.is_empty():
@@ -736,3 +746,13 @@ func draw_alert():
   draw_line(corner,corner+Vector2(extent*direction.x,0),color,width,true)
   draw_line(corner,corner+Vector2(0,extent*direction.y),color,width,true)
 
+
+func update_capacity_portraits():
+ # Frozen presentation snapshots, keyed by placed cell identity. No animation clock.
+ var live={}
+ for placed in game.sim.cells:
+  live[placed.id]=true
+  if not capacity_portraits.has(placed.id) or capacity_portraits[placed.id].id!=placed.key:
+   capacity_portraits[placed.id]=game.view.atlas.renderer.create(placed.key)
+ for id in capacity_portraits.keys():
+  if not live.has(id):capacity_portraits.erase(id)
