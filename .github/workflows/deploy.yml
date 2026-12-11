@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # Keep the experimental build independent from production gameplay.
-          ref: e5bb96b4922add3b7c6f42f69e87da0eef5362af
+          ref: 83f6389c22bd6183c46d43af4cb418b8fb051c10
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
