@@ -10,6 +10,8 @@ var purchase_rejected_time=0.0
 var purchase_rejected_index=-1
 var purchase_rejected_source=""
 var purchase_rejected_cost=2
+var purchase_rejected_reason="carbons"
+var purchase_rejected_reward=false
 var incoming_tab: Button
 var incoming_age=0.0
 var incoming_pinned=false
@@ -240,8 +242,7 @@ func refresh_data():
    card.modern=true
    card.custom_minimum_size=Vector2(113,118)
    card.tooltip_text=game.sim.catalog[key].name
-   var can_merge=game.sim.cells.any(func(c):return c.key==key and c.rank<3 or c.key=="wildcard" and c.rank<3 or key=="wildcard" and c.rank<3)
-   card.disabled=game.sim.phase!="shop" or (game.sim.cells.size()>=game.sim.capacity() and not can_merge)
+   card.disabled=game.sim.phase!="shop"
    card.pressed.connect(func():game.arm_offer(index,reward))
    card.mouse_entered.connect(func():select_cell(key,{}))
    card.mouse_exited.connect(func():
@@ -509,10 +510,14 @@ func _draw():
   for i in range(maxi(0,sim.money)):
    var row=floori(float(i)/16)
    draw_circle(Vector2(actions_x+7+(i%16)*14,757-row*14),5.0,GOLD,true,-1,true)
-  if prep and purchase_rejected_time>0:
+  if prep and purchase_rejected_time>0 and purchase_rejected_reason=="carbons":
    var cue=Color("#ff8e9f",minf(1,purchase_rejected_time*4))
    for i in range(purchase_rejected_cost):draw_arc(Vector2(actions_x+7+(i%16)*14,757-floori(float(i)/16)*14),7,0,TAU,24,cue,2,true)
    text(Vector2(actions_x,738),"Not enough Carbons",14,cue)
+  if prep and purchase_rejected_time>0 and purchase_rejected_reason=="capacity":
+   var cue=Color("#ff8e9f",minf(1,purchase_rejected_time*4))
+   text(Vector2(actions_x,722),"No room for another cell",14,cue)
+   text(Vector2(actions_x,740),"Merge cells or level up",12,cue)
   text(Vector2(actions_x+164,779),"LV%d" % sim.tier,15,Color("#a8d596"))
   if sim.tier>=5:text(Vector2(actions_x+160,825),"MAX",17,Color("#a8d596"))
   draw_set_transform(Vector2.ZERO)
@@ -520,6 +525,8 @@ func _draw():
    var center=Vector2(actions_x+10+(i%8)*28,865+floori(float(i)/8)*23+dock_offset)
    draw_circle(center,10,Color("#08060e"),true,-1,true)
    draw_arc(center,10,0,TAU,32,Color("#45364e"),1,true)
+   if prep and purchase_rejected_time>0 and purchase_rejected_reason=="capacity":
+    draw_arc(center,12,0,TAU,32,Color("#ff8e9f",minf(1,purchase_rejected_time*4)),2,true)
    if i<sim.cells.size() and capacity_portraits.has(sim.cells[i].id):
     game.view.atlas.renderer.draw(self,capacity_portraits[sim.cells[i].id],center,17,0,1.0)
   draw_set_transform(Vector2.ZERO)

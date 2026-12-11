@@ -82,7 +82,7 @@ func draw_modern():
 	var box=StyleBoxFlat.new()
 	box.bg_color=Color("#35434b") if not is_hovered() else Color("#52656a")
 	box.border_color=Color("#a99a70") if has_focus() else Color("#7f9aa7")
-	var rejected=not reward and game.hud_a and game.hud_a.purchase_rejected_time>0 and game.hud_a.purchase_rejected_index==index
+	var rejected=game.hud_a and game.hud_a.purchase_rejected_reward==reward and game.hud_a.purchase_rejected_time>0 and game.hud_a.purchase_rejected_index==index
 	if rejected: box.border_color=Color("#ff8e9f")
 	box.set_border_width_all(2 if rejected else 1)
 	draw_style_box(box,Rect2(Vector2.ZERO,size))

@@ -57,6 +57,42 @@ func run():
   game.sim.money=cost
   button_action(game,action)
   check(game.sim.money==0,action+" exact funds succeed")
+ # Full capacity is a distinct, inert refusal (including free rewards and drag).
+ game.sim.reset(42,6)
+ game.sim.cells.clear()
+ for i in range(game.sim.capacity()):game.sim.cells.append(game.sim.make_cell("tackle",Vector2(i*60,0)))
+ game.sim.offers=["wall"]
+ game.sim.rewards=["wall"]
+ for money in [0,20]:
+  game.sim.money=money
+  for reward in [false,true]:
+   game.hud_a.refresh_data()
+   await process_frame
+   var card=game.hud_a.offers.get_child(1 if reward else 0)
+   check(not card.disabled,"Full capacity card accepts feedback")
+   var before=[game.sim.cells.duplicate(true),game.sim.money,game.sim.next_id,game.sim.rng.state,game.sim.event_sequence,game.sim.offers.duplicate(),game.sim.rewards.duplicate()]
+   card.pressed.emit()
+   check(game.pending_offer.is_empty() and game.hud_a.purchase_rejected_reason=="capacity" and game.hud_a.purchase_rejected_reward==reward,"Capacity wins over currency and identifies paid/reward card")
+   check(card._get_drag_data(Vector2.ZERO)==null,"Full capacity rejects drag")
+   game.buy_offer_at(0,reward,Vector2(400,0))
+   check(before==[game.sim.cells,game.sim.money,game.sim.next_id,game.sim.rng.state,game.sim.event_sequence,game.sim.offers,game.sim.rewards],"Full capacity rejection preserves simulation")
+ game.hud_a._process(2)
+ check(game.hud_a.purchase_rejected_time==0,"Capacity cue expires")
+ game.sim.offers=["tackle"]
+ game.sim.money=20
+ game.arm_offer(0,false)
+ check(not game.pending_offer.is_empty(),"Full capacity allows compatible merge")
+ game.buy_offer_at(0,false,Vector2(400,0))
+ check(game.sim.money==18 and game.sim.offers.is_empty() and game.sim.cells.size()==game.sim.capacity(),"Compatible purchase merges at capacity")
+ game.sim.offers=["wall"]
+ game.sim.cells.pop_back()
+ game.sim.money=0
+ game.arm_offer(0,false)
+ check(game.hud_a.purchase_rejected_reason=="carbons","Free slot restores currency warning")
+ game.sim.money=20
+ game.arm_offer(0,false)
+ check(not game.pending_offer.is_empty(),"Free slot restores placement")
+ game.cancel_placement()
  game.sim.tier=5;game.sim.money=0
  game.hud_a._process(2)
  game.buy_xp_with_feedback()

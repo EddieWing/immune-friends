@@ -1557,6 +1557,8 @@ func reject_unaffordable_action(cost: int, source: String, index=-1) -> bool:
 		return false
 	cancel_placement()
 	if hud_a:
+		hud_a.purchase_rejected_reason="carbons"
+		hud_a.purchase_rejected_reward=false
 		hud_a.purchase_rejected_index=index
 		hud_a.purchase_rejected_source=source
 		hud_a.purchase_rejected_cost=cost
@@ -1564,7 +1566,26 @@ func reject_unaffordable_action(cost: int, source: String, index=-1) -> bool:
 	beep(190,0.07)
 	return true
 
+# Capacity precedes currency: a full board cannot accept a new non-merging cell.
+# Use the simulation's compatibility rule so direct merges remain purchasable.
+func reject_full_capacity_offer(index,reward) -> bool:
+	var source=sim.rewards if reward else sim.offers
+	if sim.phase!="shop" or index<0 or index>=source.size() or sim.cells.size()<sim.capacity(): return false
+	var item={"id":-1,"key":source[index],"rank":1}
+	for cell in sim.cells:
+		if sim.compatible(cell,item) and cell.rank+1<=3: return false
+	cancel_placement()
+	if hud_a:
+		hud_a.purchase_rejected_reason="capacity"
+		hud_a.purchase_rejected_reward=reward
+		hud_a.purchase_rejected_source="cell"
+		hud_a.purchase_rejected_index=index
+		hud_a.purchase_rejected_time=1.6
+	beep(190,0.07)
+	return true
+
 func reject_unaffordable_offer(index,reward) -> bool:
+	if reject_full_capacity_offer(index,reward): return true
 	if reward or index < 0 or index >= sim.offers.size(): return false
 	return reject_unaffordable_action(2,"cell",index)
 
