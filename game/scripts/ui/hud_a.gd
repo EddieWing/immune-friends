@@ -6,6 +6,8 @@ const MUTED=Color("#9c9580")
 const DARK=Color("#252b2d")
 const RED=Color("#b52e4a")
 var game
+var purchase_rejected_time=0.0
+var purchase_rejected_index=-1
 var incoming_tab: Button
 var incoming_age=0.0
 var incoming_pinned=false
@@ -234,7 +236,7 @@ func refresh_data():
    card.custom_minimum_size=Vector2(113,118)
    card.tooltip_text=game.sim.catalog[key].name
    var can_merge=game.sim.cells.any(func(c):return c.key==key and c.rank<3 or c.key=="wildcard" and c.rank<3 or key=="wildcard" and c.rank<3)
-   card.disabled=game.sim.phase!="shop" or (not reward and game.sim.money<2) or (game.sim.cells.size()>=game.sim.capacity() and not can_merge)
+   card.disabled=game.sim.phase!="shop" or (game.sim.cells.size()>=game.sim.capacity() and not can_merge)
    card.pressed.connect(func():game.arm_offer(index,reward))
    card.mouse_entered.connect(func():select_cell(key,{}))
    card.mouse_exited.connect(func():
@@ -379,6 +381,8 @@ func fit_forecast():
   forecast.size=forecast.get_combined_minimum_size()
   forecast.position=(Vector2(1440,900)-forecast.size)*0.5
 func _process(delta):
+ purchase_rejected_time=maxf(0,purchase_rejected_time-delta)
+ if game.sim.phase!="shop":purchase_rejected_time=0
  var was_active=active
  active=game.ui_new and not game.gym_mode
  if was_active and not active:
@@ -498,6 +502,10 @@ func _draw():
   for i in range(maxi(0,sim.money)):
    var row=floori(float(i)/16)
    draw_circle(Vector2(actions_x+7+(i%16)*14,757-row*14),5.0,GOLD,true,-1,true)
+  if prep and purchase_rejected_time>0:
+   var cue=Color("#ff8e9f",minf(1,purchase_rejected_time*4))
+   for i in range(2):draw_arc(Vector2(actions_x+7+i*14,757),7,0,TAU,24,cue,2,true)
+   text(Vector2(actions_x,738),"Not enough Carbons",14,cue)
   text(Vector2(actions_x+164,779),"LV%d" % sim.tier,15,Color("#a8d596"))
   if sim.tier>=5:text(Vector2(actions_x+160,825),"MAX",17,Color("#a8d596"))
   draw_set_transform(Vector2.ZERO)

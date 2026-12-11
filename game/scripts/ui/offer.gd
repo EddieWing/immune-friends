@@ -65,6 +65,7 @@ func _process(delta):
 
 func _get_drag_data(_at_position):
 	if disabled or game.sim.phase!="shop": return null
+	if game.reject_unaffordable_offer(index,reward): return null
 	game.cancel_placement()
 	var preview=preload("res://atlas_integration/preview.gd").new()
 	preview.game=game
@@ -81,7 +82,9 @@ func draw_modern():
 	var box=StyleBoxFlat.new()
 	box.bg_color=Color("#35434b") if not is_hovered() else Color("#52656a")
 	box.border_color=Color("#a99a70") if has_focus() else Color("#7f9aa7")
-	box.set_border_width_all(1)
+	var rejected=not reward and game.hud_a and game.hud_a.purchase_rejected_time>0 and game.hud_a.purchase_rejected_index==index
+	if rejected: box.border_color=Color("#ff8e9f")
+	box.set_border_width_all(2 if rejected else 1)
 	draw_style_box(box,Rect2(Vector2.ZERO,size))
 	draw_rect(Rect2(6,6,size.x-12,82),Color("#160f24"))
 	draw_atlas(Vector2(size.x/2+5,47),53)
@@ -94,4 +97,4 @@ func draw_modern():
 		for n in range(10):star.append(center+Vector2.from_angle(-PI/2+n*PI/5)*(5.0 if n%2==0 else 2.2))
 		draw_colored_polygon(star,Color("#e4b24b"))
 	draw_string(font,Vector2(7,102),game.sim.catalog[key].name,HORIZONTAL_ALIGNMENT_LEFT,size.x-12,11,ink)
-	draw_string(font,Vector2(size.x-28,116),"●"+("0" if reward else "2"),HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#e4b24b") if not reward else Color("#92d3a6"))
+	draw_string(font,Vector2(size.x-28,116),"●"+("0" if reward else "2"),HORIZONTAL_ALIGNMENT_LEFT,-1,12,(Color("#ff8e9f") if game.sim.money<2 else Color("#e4b24b")) if not reward else Color("#92d3a6"))

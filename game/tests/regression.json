@@ -17,7 +17,8 @@
       "test_reference_physics",
       "test_core_rest",
       "test_menu_background",
-      "test_worker_cadence"
+      "test_worker_cadence",
+      "test_unaffordable_offer"
     ],
     "full": [
       "test_camera",
@@ -105,7 +106,8 @@
       "test_worker_cadence",
       "test_ui_quiet",
       "test_workbench",
-      "test_round_two_ui"
+      "test_round_two_ui",
+      "test_unaffordable_offer"
     ]
   },
   "cases": [
@@ -169,12 +171,13 @@
       "origin": "Исторический баг или замечание пользователя; повторная сверка при ближайшем полном раунде",
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
-      "steps": "Compare affordable and unaffordable shop offers, including a full colony.",
-      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased.",
+      "steps": "Compare affordable and unaffordable shop offers, including a full colony. With 0 or 1 Carbon click and drag a paid card; retry with 2; try a free reward with 0.",
+      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased. Unaffordable attempts show a temporary card/currency cue and Not enough Carbons; no placement, currency, cells or offers change. Free rewards remain available.",
       "automated_tests": [
         "test_graphics",
         "test_ui_quiet",
-        "test_workbench"
+        "test_workbench",
+        "test_unaffordable_offer"
       ],
       "coverage": "Partial",
       "last_manual_result": "Not Run",

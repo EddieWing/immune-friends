@@ -1552,7 +1552,18 @@ func make_ambient():
 
 
 
+func reject_unaffordable_offer(index, reward) -> bool:
+	if reward or sim.phase != "shop" or index < 0 or index >= sim.offers.size() or sim.money >= 2:
+		return false
+	cancel_placement()
+	if hud_a:
+		hud_a.purchase_rejected_index=index
+		hud_a.purchase_rejected_time=1.6
+	beep(190,0.07)
+	return true
+
 func buy_offer_at(index,reward,p):
+	if reject_unaffordable_offer(index,reward): return
 	var id_before=sim.next_id
 	if sim.purchase(index,p.clamp(Vector2(-590,-345),Vector2(590,325)),reward):
 		selected={}
@@ -1564,6 +1575,7 @@ func buy_offer_at(index,reward,p):
 	changed()
 
 func arm_offer(index,reward):
+	if reject_unaffordable_offer(index,reward): return
 	var source=sim.rewards if reward else sim.offers
 	if index<0 or index>=source.size(): return
 	pending_offer={"index":index,"reward":reward,"key":source[index]}
